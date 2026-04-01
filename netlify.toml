@@ -1,0 +1,5 @@
+# 3. SPA catch-all — MUST ALWAYS BE LAST
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

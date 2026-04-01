@@ -1,0 +1,124 @@
+.custom-select-container {
+    position: relative;
+    width: 100%;
+}
+
+.custom-select-trigger {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(0, 0, 0, 0.3);
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    height: 56.5px;
+    outline: none;
+    touch-action: manipulation;
+    min-height: 44px;
+    min-width: 44px;
+}
+
+.custom-select-trigger:hover,
+.custom-select-trigger.open,
+.custom-select-trigger:focus {
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05);
+}
+
+.trigger-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-large {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.category-name-desktop {
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .category-name-desktop {
+        display: none;
+    }
+}
+
+.custom-select-options {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    max-width: 85vw;
+    margin-top: 0.5rem;
+    margin-bottom: 0;
+    padding: 0.5rem;
+    background: rgba(30, 30, 35, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    list-style: none;
+    z-index: 50;
+    max-height: 250px;
+    overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    animation: popIn 0.2s ease-out;
+}
+
+.custom-select-options.align-right {
+    left: auto;
+    right: 0;
+}
+
+.custom-select-options::-webkit-scrollbar {
+    width: 8px;
+}
+
+.custom-select-options::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-select-options::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+.custom-select-option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.custom-select-option:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.custom-select-option.selected {
+    background: rgba(0, 129, 242, 0.2);
+    color: #64b5f6;
+}
+
+.option-icon {
+    font-size: 1.25rem;
+}
+
+.option-label {
+    font-size: 0.95rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

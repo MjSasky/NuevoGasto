@@ -1,0 +1,531 @@
+.expense-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    border-radius: 24px;
+    background: rgba(65, 70, 85, 0.8);
+    /* silver/gray glass */
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    /* soft silver border */
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+    /* deep shadow */
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+    animation: slideUp 0.5s ease-out forwards;
+    will-change: transform, opacity;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(-4px);
+        /* leve elevación */
+    }
+}
+
+.form-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem 0;
+    text-align: center;
+    background: linear-gradient(135deg, #fff, #a5a5a5);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.input-row {
+    display: flex;
+    gap: 1rem;
+}
+
+.input-row .input-group {
+    flex: 1;
+}
+
+label {
+    font-size: 0.85rem;
+    color: #a0a0a0;
+    font-weight: 500;
+    margin-left: 0.25rem;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(0, 0, 0, 0.3);
+    color: #fff;
+    font-size: 1rem;
+    font-family: inherit;
+    transition: all 0.2s ease;
+    outline: none;
+    appearance: none;
+}
+
+/* Custom select arrow */
+select {
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23FFFFFF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem top 50%;
+    background-size: 0.65rem auto;
+    padding-right: 2.5rem;
+}
+
+input:focus,
+select:focus {
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05);
+}
+
+.large-input {
+    font-size: 2rem;
+    font-weight: 600;
+    padding: 1rem;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.4);
+    height: 76px;
+}
+
+.amount-hero-card {
+    background: rgba(30, 35, 45, 0.6);
+    padding: 1.5rem;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    margin-bottom: 0.5rem;
+    text-align: center;
+    position: relative;
+    overflow: visible;
+}
+
+.submit-btn {
+    margin-top: 0.5rem;
+    padding: 1.125rem;
+    border-radius: 16px;
+    border: none;
+    background: linear-gradient(135deg, #0081f2, #0056a3);
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 15px rgba(0, 129, 242, 0.3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 129, 242, 0.4);
+}
+
+.submit-btn:active {
+    transform: translateY(1px);
+}
+
+.submit-btn:disabled {
+    background: #333;
+    color: #777;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.align-bottom {
+    align-items: flex-end;
+}
+
+.flex-2 {
+    flex: 2 !important;
+}
+
+.flex-1 {
+    flex: 1 !important;
+}
+
+.large-select {
+    font-size: 1.25rem;
+    font-weight: 600;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.4);
+    height: 76px;
+}
+
+.pop-in {
+    animation: popIn 0.3s ease-out forwards;
+}
+
+@keyframes popIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* Toggle Switch Styles */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 28px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(255, 255, 255, 0.1);
+    transition: .3s;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 22px;
+    width: 22px;
+    left: 3px;
+    bottom: 2px;
+    background-color: #8a8a8a;
+    transition: .3s;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+input:checked+.slider {
+    background-color: var(--primary-violet, #8b5cf6);
+    border-color: var(--primary-violet, #8b5cf6);
+}
+
+input:focus+.slider {
+    box-shadow: 0 0 1px var(--primary-violet, #8b5cf6);
+}
+
+input:checked+.slider:before {
+    transform: translateX(20px);
+    background-color: white;
+}
+
+.slider.round {
+    border-radius: 34px;
+}
+
+.slider.round:before {
+    border-radius: 50%;
+}
+
+.home-page {
+    /* El gap entre todos los hijos directos (header → card → form → button)
+       se adapta al alto disponible */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    /* Alineación vertical central en vez de expandirse feo a los bordes */
+    height: 100%;
+    overflow: hidden;
+    /* el contenedor padre nunca scrollea */
+    gap: clamp(8px, 2vh, 28px);
+    padding: clamp(12px, 2.5vw, 32px);
+    padding-bottom: 0;
+    /* Evitar crear espacio vacío encima del nav en iOS */
+}
+
+.total-card {
+    padding-top: clamp(10px, 2.5vh, 32px);
+    padding-bottom: clamp(10px, 2.5vh, 32px);
+    padding-left: clamp(16px, 3vw, 40px);
+    padding-right: clamp(16px, 3vw, 40px);
+    max-height: 28vh;
+    flex-shrink: 0;
+    z-index: 100;
+}
+
+.total-card .amount-value {
+    font-size: clamp(1.8rem, 4.5vh, 3rem);
+    line-height: 1;
+    margin: clamp(4px, 1vh, 12px) 0;
+}
+
+.total-card .amount-label,
+.total-card .currency-selector {
+    font-size: clamp(0.75rem, 1.8vh, 1rem);
+}
+
+.form-section {
+    position: relative;
+    z-index: 10;
+    flex: 0 1 auto;
+    /* absorbe solo el espacio necesario pero puede encogerse */
+    min-height: 0;
+    /* permite encogerse de forma segura cuando hay poco vertical height */
+    overflow-y: auto;
+    /* scrollea internamente si los campos no entran */
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    /* scroll nativo suave en iOS con rebote contenido al div */
+
+    /* Ocultar la scrollbar visualmente pero mantener funcionalidad */
+    scrollbar-width: none;
+    /* Firefox */
+    -ms-overflow-style: none;
+    /* IE/Edge */
+
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 1.2vh, 20px);
+
+    /* Pequeño padding-right para que el contenido no quede pegado al borde
+       cuando aparece la scrollbar en algunos browsers */
+    padding-right: 2px;
+}
+
+.form-section::-webkit-scrollbar {
+    display: none;
+    /* Chrome/Safari: ocultar scrollbar */
+}
+
+.toggle-group {
+    display: flex;
+    gap: clamp(8px, 1.5vw, 20px);
+}
+
+.toggle-btn {
+    padding: clamp(12px, 2vh, 24px) 0;
+    font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+    border-radius: 12px;
+    touch-action: manipulation;
+    min-height: 44px;
+}
+
+.add-expense-btn-wrapper {
+    flex-shrink: 0;
+    /* nunca cede espacio, siempre visible */
+    padding-top: clamp(6px, 1.2vh, 14px);
+}
+
+.add-expense-btn {
+    flex-shrink: 0;
+    padding: clamp(14px, 2.5vh, 26px);
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    border-radius: 14px;
+    width: 100%;
+}
+
+/* --- DESKTOP SPECIFIC SPACING --- */
+@media (min-width: 1024px) {
+    .expense-details-form>.glass-panel {
+        gap: 32px !important;
+        /* Aumentar la separacion vertical de los inputs del formulario en PC */
+        padding: 32px 24px !important;
+        /* Hacer el divisor en si un poco mas gordo en la cabecera/pie */
+    }
+}
+
+.expense-form-error {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: center;
+    animation: fadeIn 0.2s ease-out;
+    margin: 0 16px 12px 16px;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* --- OTROS BUTTON (Technological) --- */
+.otros-toggle-btn {
+    background: linear-gradient(135deg, rgba(20, 25, 40, 0.8), rgba(10, 15, 25, 0.9)) !important;
+    border: 1px solid rgba(56, 189, 248, 0.3) !important;
+    color: #94a3b8 !important;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 10px rgba(56, 189, 248, 0.05);
+}
+
+.otros-toggle-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.8), transparent);
+    width: 200%;
+    animation: scanline 3s linear infinite;
+}
+
+@keyframes scanline {
+    0% {
+        transform: translateX(0);
+    }
+
+    100% {
+        transform: translateX(50%);
+    }
+}
+
+.otros-toggle-btn.active {
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.8), rgba(56, 189, 248, 0.4)) !important;
+    border: 1px solid rgba(56, 189, 248, 0.8) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.4), inset 0 0 8px rgba(56, 189, 248, 0.3) !important;
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+    font-weight: 700 !important;
+}
+
+/* --- RESPONSIVE TOGGLE GRID --- */
+.toggles-grid {
+    display: grid;
+    grid-template-columns: 2fr 2fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.toggles-grid.mobile-flat {
+    grid-template-columns: 1fr 1fr;
+}
+
+@media (min-width: 768px) {
+
+    .toggles-grid,
+    .toggles-grid.mobile-flat {
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+    }
+}
+
+/* ========================================================= */
+/* DATE EDITING (EditExpenseModal Overlay)                   */
+/* ========================================================= */
+
+.edit-day-selector {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.edit-day-context {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.edit-day-input {
+    width: 72px;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 600;
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: white;
+    -moz-appearance: number-input;
+}
+
+.edit-day-input::-webkit-inner-spin-button,
+.edit-day-input::-webkit-outer-spin-button {
+    opacity: 1;
+    /* mantener flechas visibles en mobile */
+    height: 32px;
+    cursor: pointer;
+}
+
+.edit-day-label {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.edit-recurring-hint {
+    width: 100%;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin: 4px 0 0 0;
+    opacity: 0.8;
+}
+
+.edit-date-input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: white;
+    color-scheme: dark;
+    font-size: 1rem;
+}
+
+.wallet-selector-wrapper {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 100;
+}
+
+.toggle-btn.disabled-wallet {
+  opacity: 0.35 !important;
+  cursor: not-allowed !important;
+  pointer-events: none;
+}

@@ -1,0 +1,470 @@
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useExpenses } from '../hooks/useExpenses';
+import { useCategories } from '../hooks/useCategories';
+import { useCategoryDictionary } from '../hooks/useCategoryDictionary';
+import { useIsMobile } from '../hooks/useIsMobile';
+import { useLanguage } from '../contexts/LanguageContext';
+import { getCurrencySymbol, formatCurrencyWithSymbol } from '../utils/currencies';
+import { DollarSign, Activity, ListOrdered, ChevronDown, ChevronUp } from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis } from 'recharts';
+import Error403Page from './Error403Page';
+import OtherCurrenciesList from './OtherCurrenciesList';
+import { DashboardSkeleton } from './SkeletonLoader';
+
+const MetricCard = ({ title, value, subtext, icon, badge, extraContent, iconColor = "var(--primary-violet)" }) => (
+    <div className="metric-card glass-panel">
+        <div className="metric-header" style={{ marginBottom: badge ? '8px' : '12px' }}>
+            <h3 className="metric-title">{title}</h3>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                {badge && <span className={`currency-pill cur-${badge.toLowerCase()}`}>{badge}</span>}
+                <div className="metric-icon">{React.createElement(icon, { size: 18, color: iconColor })}</div>
+            </div>
+        </div>
+        {value !== undefined && <div className="metric-value">{value}</div>}
+        {extraContent}
+        {subtext && (
+            <div className={`metric-subtext`}>
+                {subtext}
+            </div>
+        )}
+    </div>
+);
+
+const COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#06b6d4', '#f43f5e', '#84cc16'];
+
+const CustomPieTooltip = ({ active, payload, language, currency }) => {
+    if (active && payload && payload.length) {
+        const data = payload[0].payload;
+        return (
+            <div className="glass-panel" style={{ padding: '12px', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', minWidth: '160px', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {data.icon && <span style={{ fontSize: '1.2em' }}>{data.icon}</span>}
+                    <span>{data.name.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}]\s*/u, '')}</span>
+                </div>
+                <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>
+                    {formatCurrencyWithSymbol(data.value.toLocaleString(language || 'es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), currency)}
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                    {data.percentage}% del total
+                </div>
+            </div>
+        );
+    }
+    return null;
+};
+
+const CustomTooltip = ({ active, payload, label, t, language, currency }) => {
+    if (active && payload && payload.length) {
+        return (
+            <div className="glass-panel" style={{ padding: '12px', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', minWidth: '120px', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }}>
+                <p style={{ margin: '0 0 8px 0', fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'capitalize' }}>{label}</p>
+                <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#fff' }}>
+                    {formatCurrencyWithSymbol(payload[0].value.toLocaleString(language || 'es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), currency)}
+                </p>
+            </div>
+        );
+    }
+    return null;
+};
+
+
+const AllTimeDashboardView = ({ userId, userProfile, selectedWallet }) => {
+    const { expenses, loading: expLoading, error: expError } = useExpenses(userId);
+    const { categories, loading: catLoading } = useCategories(userId);
+    const { categoryDictionary } = useCategoryDictionary(userId);
+    const isMobile = useIsMobile();
+
+
+    const [selectedPieCurrency, setSelectedPieCurrency] = useState('ARS');
+    const [selectedBarCurrency, setSelectedBarCurrency] = useState('ARS');
+    const [expandedCategories, setExpandedCategories] = useState({});
+
+    const { t, language, formatDate } = useLanguage();
+
+    const formatAmt = (num) => (num || 0).toLocaleString(language || 'es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+    const currentExpenses = useMemo(() => expenses.filter(exp => !exp.isLoan && !exp.isLoanPayment), [expenses]);
+
+    const { firstDate, lastDate, monthCount } = useMemo(() => {
+        if (!expenses || expenses.length === 0) return { firstDate: new Date(), lastDate: new Date(), monthCount: 1 };
+
+        let minDateStr = expenses[0].date;
+        let maxDateStr = expenses[0].date;
+        expenses.forEach(exp => {
+            if (exp.date < minDateStr) minDateStr = exp.date;
+            if (exp.date > maxDateStr) maxDateStr = exp.date;
+        });
+
+        const minD = new Date(`${minDateStr} T12:00:00`);
+        const maxD = new Date(`${maxDateStr} T12:00:00`);
+
+        const mCount = (maxD.getFullYear() - minD.getFullYear()) * 12 + (maxD.getMonth() - minD.getMonth()) + 1;
+        return { firstDate: minD, lastDate: maxD, monthCount: Math.max(1, mCount) };
+    }, [expenses]);
+
+
+    const calcTotal = (exps) => exps.reduce((sum, exp) => sum + (exp.montoTotal || 0), 0);
+
+
+    const getCurrencyAggs = (exps) => {
+        const aggs = {};
+        exps.forEach(exp => {
+            const cur = exp.moneda || 'ARS';
+            if (!aggs[cur]) aggs[cur] = { amount: 0, count: 0 };
+            aggs[cur].amount += (exp.montoTotal || 0);
+            aggs[cur].count += 1;
+        });
+
+        const sorted = Object.entries(aggs).sort((a, b) => b[1].count - a[1].count);
+        if (sorted.length === 0) return { primary: null, others: [] };
+
+        return {
+            primary: { currency: sorted[0][0], amount: sorted[0][1].amount, count: sorted[0][1].count },
+            others: sorted.slice(1).map(s => ({ currency: s[0], amount: s[1].amount, count: s[1].count }))
+        };
+    };
+
+    const currentCurAggs = useMemo(() => getCurrencyAggs(currentExpenses), [currentExpenses]);
+
+    const primaryCur = currentCurAggs.primary;
+    const currentPrimaryAmount = primaryCur ? primaryCur.amount : 0;
+    const currentPrimaryCurrency = primaryCur ? primaryCur.currency : 'ARS';
+
+    // Auto-update pie and bar chart default currency when data changes
+    useEffect(() => {
+        if (currentPrimaryCurrency) {
+            setSelectedPieCurrency(currentPrimaryCurrency);
+            setSelectedBarCurrency(currentPrimaryCurrency);
+        }
+    }, [currentPrimaryCurrency]);
+
+    const activeCurrencies = Object.keys(currentCurAggs.primary ?
+        { [currentPrimaryCurrency]: true, ...currentCurAggs.others.reduce((acc, o) => ({ ...acc, [o.currency]: true }), {}) } : {}
+    );
+
+    const getThisMonthAmount = () => {
+        const todayD = new Date();
+        const y = todayD.getFullYear();
+        const m = String(todayD.getMonth() + 1).padStart(2, '0');
+        const prefix = `${y} -${m} `;
+
+        let sum = 0;
+        expenses.forEach(e => {
+            if (e.date.startsWith(prefix) && (e.moneda || 'ARS') === (currentCurAggs?.primary?.currency || 'ARS')) {
+                sum += (e.montoTotal || 0);
+            }
+        });
+        return sum;
+    };
+
+    const toggleCategory = useCallback((catName) => {
+        setExpandedCategories(prev => ({
+            ...prev,
+            [catName]: !prev[catName]
+        }));
+    }, []);
+
+    const categoriesMap = currentExpenses.reduce((acc, exp) => {
+        const catName = exp.categoria || t('uncategorized');
+        if (!acc[catName]) {
+            const matchedDbCat = categories.find(c => c.name === catName);
+            acc[catName] = {
+                name: catName,
+                total: 0,
+                items: [],
+                icon: matchedDbCat?.icon || categoryDictionary[catName] || null,
+                currencies: {}
+            };
+        }
+        acc[catName].total += (exp.montoTotal || 0);
+        acc[catName].items.push(exp);
+
+        const cur = exp.moneda || 'ARS';
+        if (!acc[catName].currencies[cur]) {
+            acc[catName].currencies[cur] = { amount: 0, count: 0 };
+        }
+        acc[catName].currencies[cur].amount += (exp.montoTotal || 0);
+        acc[catName].currencies[cur].count += 1;
+
+        return acc;
+    }, {});
+
+    const yearlyData = useMemo(() => {
+        if (!currentExpenses.length) return [];
+
+        const minYear = firstDate.getFullYear();
+        const maxYear = lastDate.getFullYear();
+
+        const years = [];
+        for (let y = minYear; y <= maxYear; y++) {
+            years.push({
+                name: y.toString(),
+                fullName: y.toString(), // For tooltip
+                total: 0,
+                expenses: []
+            });
+        }
+
+        currentExpenses.forEach(exp => {
+            if ((exp.moneda || 'ARS') === selectedBarCurrency) {
+                const expYear = parseInt(exp.date.split('-')[0], 10);
+                const yearObj = years.find(y => y.name === expYear.toString());
+                if (yearObj) {
+                    yearObj.total += (exp.montoTotal || 0);
+                }
+            }
+        });
+
+        return years;
+    }, [currentExpenses, selectedBarCurrency, firstDate, lastDate]);
+
+    const groupedCategories = Object.values(categoriesMap).sort((a, b) => b.total - a.total);
+
+    const pieData = groupedCategories.map(g => {
+        const filteredAmount = g.currencies[selectedPieCurrency]?.amount || 0;
+        const iconMatch = g.name.match(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}]/u);
+        const icon = g.icon || (iconMatch ? iconMatch[0] : null);
+        return {
+            name: g.name,
+            value: filteredAmount,
+            icon: icon
+        };
+    }).filter(d => d.value > 0).sort((a, b) => b.value - a.value);
+
+    const totalPieAmount = pieData.reduce((sum, d) => sum + d.value, 0);
+
+    const trimmedPieData = pieData.slice(0, 7).map(d => ({
+        ...d,
+        percentage: totalPieAmount > 0 ? ((d.value / totalPieAmount) * 100).toFixed(1) : 0
+    }));
+
+    const otherPieTotal = pieData.slice(7).reduce((sum, d) => sum + d.value, 0);
+    if (otherPieTotal > 0) {
+        trimmedPieData.push({
+            name: t('other'),
+            value: otherPieTotal,
+            icon: '📦',
+            percentage: totalPieAmount > 0 ? ((otherPieTotal / totalPieAmount) * 100).toFixed(1) : 0
+        });
+    }
+
+    if (expError && (expError.message?.includes('403') || expError.code === 'permission-denied')) return <Error403Page />;
+    if (expLoading || catLoading) return <DashboardSkeleton />;
+
+    const renderMetrics = () => (
+        <div className="metric-grid" style={{ marginBottom: '24px' }}>
+            <MetricCard
+                title={t('lifetimeSpent') || 'Gasto Total Histórico'}
+                value={formatCurrencyWithSymbol(formatAmt(currentPrimaryAmount), currentPrimaryCurrency)}
+                subtext={`${t('since') || 'desde'} ${firstDate.toLocaleString(language || 'es-AR', { month: 'short', year: 'numeric' })} `}
+                icon={DollarSign}
+                badge={primaryCur ? primaryCur.currency : null}
+                iconColor={selectedWallet ? (selectedWallet.color || '#a78bfa') : (userProfile?.personalWalletColor || '#22c55e')}
+            />
+            <MetricCard
+                title={t('otherCurrencies')}
+                icon={DollarSign}
+                badge={currentCurAggs.others.length === 1 ? currentCurAggs.others[0].currency : null}
+                value={currentCurAggs.others.length === 1 ? formatCurrencyWithSymbol(formatAmt(currentCurAggs.others[0].amount), currentCurAggs.others[0].currency) : undefined}
+                extraContent={
+                    currentCurAggs.others.length !== 1 ? (
+                        <OtherCurrenciesList
+                            others={currentCurAggs.others}
+                            formatAmt={formatAmt}
+                            formatCurrencyWithSymbol={formatCurrencyWithSymbol}
+                            t={t}
+                        />
+                    ) : null
+                }
+            />
+            {!isMobile && (
+                <>
+                    <MetricCard
+                        title={t('monthlyAverage') || 'Promedio Mensual'}
+                        value={formatCurrencyWithSymbol(currentPrimaryAmount > 0 ? formatAmt(currentPrimaryAmount / monthCount) : '0', currentPrimaryCurrency)}
+                        icon={Activity}
+                        badge={primaryCur ? primaryCur.currency : null}
+                        subtext={`${t('thisMonthSpend') || 'Gasto de este mes'} ${formatCurrencyWithSymbol(formatAmt(getThisMonthAmount()), currentPrimaryCurrency)} `}
+                    />
+                    <MetricCard
+                        title={t('transactions')}
+                        value={currentExpenses.length.toString()}
+                        subtext={`${t('recordedAcross') || 'Registrados'} ${monthCount} ${t('months') || 'meses'} `}
+                        icon={ListOrdered}
+                    />
+                </>
+            )}
+        </div>
+    );
+
+    const renderList = () => (
+        <div className="glass-panel" style={{ padding: isMobile ? '12px' : '16px', borderRadius: '16px' }}>
+            <h2 className="panel-title">{t('categorizedExpenses')}</h2>
+
+            <div className="categories-list" style={{ marginTop: '16px' }}>
+                {groupedCategories.map(cat => (
+                    <div key={cat.name} className="category-group">
+                        <div className="category-header" onPointerDown={() => toggleCategory(cat.name)}>
+                            <div style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                {expandedCategories[cat.name] ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                {cat.icon ? (
+                                    <span style={{ fontSize: '1.4em', lineHeight: 1 }}>{cat.icon}</span>
+                                ) : cat.name.match(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}]/u) ? (
+                                    <span style={{ fontSize: '1.4em', lineHeight: 1 }}>{cat.name.match(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}]/u)[0]}</span>
+                                ) : null}
+                                <span>{cat.name.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}]\s*/u, '')}</span>
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                                {Object.entries(cat.currencies)
+                                    .sort((a, b) => b[1].count - a[1].count)
+                                    .slice(0, 2)
+                                    .map(([cur, data]) => (
+                                        <div key={cur} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                            <span className={`currency-pill cur-${cur.toLowerCase()}`}>
+                                                {cur}
+                                            </span>
+                                            <span style={{ fontWeight: 600, whiteSpace: 'nowrap', fontSize: 'clamp(12px, 3.5vw, 15px)' }}>{formatCurrencyWithSymbol(formatAmt(data.amount), cur)}</span>
+                                        </div>
+                                    ))}
+                            </div>
+                        </div>
+                        {expandedCategories[cat.name] && (
+                            <div className="category-items">
+                                {cat.items.map(exp => (
+                                    <div key={exp.id} className="expense-item"
+                                        onClick={() => exp.isProjected ? alert(t('cannotEditProjected')) : null}
+                                        style={{
+                                            cursor: exp.isProjected ? 'not-allowed' : 'pointer',
+                                            display: 'grid', gridTemplateColumns: isMobile ? '45px 1fr 115px' : '36px 1fr 100px 130px',
+                                            gap: isMobile ? '8px 12px' : '8px', padding: isMobile ? '8px 12px' : '8px 16px', marginLeft: isMobile ? '0' : '16px', alignItems: 'center', borderBottom: '1px dashed rgba(255,255,255,0.05)'
+                                        }}>
+                                        <div className="expense-date" style={{ color: 'var(--text-secondary)', fontSize: '11px', opacity: 0.7 }}>{formatDate(exp.date, { day: '2-digit', month: '2-digit' })}</div>
+                                        <div className="expense-note" style={{ flex: 1, fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                            {isMobile ? (
+                                                <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
+                                                    {exp.gastoCompartido === 'Yes' && <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#38bdf8' }} />}
+                                                    {exp.isSubscription && <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#f59e0b' }} />}
+                                                    {exp.cuotas > 1 && <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981' }} />}
+                                                </div>
+                                            ) : (
+                                                <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                                                    {exp.gastoCompartido === 'Yes' && <span className="shared-pill" style={{ padding: '2px 6px', fontSize: '10px', margin: 0 }}>{t('sharedText') || 'Compartido'}</span>}
+                                                    {exp.isSubscription && <span className="subscription-pill" style={{ padding: '2px 6px', fontSize: '10px', margin: 0 }}>{exp.subscriptionFrequency === 'annual' ? (t('sub_annual') || 'Suscripción anual') : (t('sub_monthly') || 'Suscripción mensual')}</span>}
+                                                    {exp.cuotas > 1 && <span className="installment-pill" style={{ padding: '2px 6px', fontSize: '10px', margin: 0 }}>{exp.installment ? `(${exp.installment.current} / ${exp.installment.total})` : `(1 / ${exp.cuotas})`}</span>}
+                                                </div>
+                                            )}
+                                            {exp.nota && (
+                                                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flexShrink: 1, maxWidth: isMobile ? '120px' : '200px', paddingLeft: isMobile ? '0' : '4px', color: isMobile ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+                                                    {exp.nota}
+                                                </span>
+                                            )}
+                                        </div>
+                                        {!isMobile && <div className="expense-type" style={{ color: 'var(--text-secondary)', fontSize: '13px', background: 'rgba(255,255,255,0.05)', padding: '4px 12px', borderRadius: '12px', textAlign: 'center' }}>{exp.tipoPago}</div>}
+                                        <div className="expense-amount" style={{ fontWeight: 600, color: '#ef4444', display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                                            <span className={`currency-pill cur-${(exp.moneda || 'ARS').toLowerCase()}`}>{exp.moneda || 'ARS'}</span>
+                                            <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{formatCurrencyWithSymbol(formatAmt(exp.montoTotal), exp.moneda || 'ARS')}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+
+    const renderCharts = () => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            <div className="glass-panel chart-card" style={{ padding: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                    <h3 className="panel-title" style={{ border: 'none', marginBottom: 0 }}>{t('distribution')}</h3>
+                    {activeCurrencies.length > 0 && (
+                        <select
+                            value={selectedPieCurrency}
+                            onChange={(e) => setSelectedPieCurrency(e.target.value)}
+                            style={{
+                                background: 'rgba(0,0,0,0.3)',
+                                border: '1px solid rgba(255,255,255,0.1)',
+                                borderRadius: '8px',
+                                color: 'var(--text-primary)',
+                                padding: '4px 32px 4px 12px',
+                                fontSize: '13px',
+                                fontWeight: 500,
+                                outline: 'none',
+                                cursor: 'pointer',
+                                width: 'auto',
+                                appearance: 'none',
+                                backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23FFFFFF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E")`,
+                                backgroundRepeat: 'no-repeat',
+                                backgroundPosition: 'right 10px top 50%',
+                                backgroundSize: '0.65rem auto'
+                            }}
+                        >
+                            {activeCurrencies.map(cur => (
+                                <option key={cur} value={cur}>{cur}</option>
+                            ))}
+                        </select>
+                    )}
+                </div>
+                <div className="chart-wrapper" onClickCapture={(e) => { if (!isMobile) { e.stopPropagation(); e.preventDefault(); } }}>
+                    {trimmedPieData.length > 0 ? (
+                        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                            <PieChart>
+                                <Pie data={trimmedPieData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value" stroke="none">
+                                    {trimmedPieData.map((entry, index) => (
+                                        <Cell key={`cell - ${index} `} fill={COLORS[index % COLORS.length]} />
+                                    ))}
+                                </Pie>
+                                <RechartsTooltip content={<CustomPieTooltip language={language} currency={selectedPieCurrency} />} cursor={{ fill: 'transparent' }} />
+                            </PieChart>
+                        </ResponsiveContainer>
+                    ) : (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-tertiary)', fontSize: '14px' }}>
+                            {t('noExpenses')} en {selectedPieCurrency}
+                        </div>
+                    )}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '16px' }}>
+                    {trimmedPieData.map((entry, index) => (
+                        <div key={entry.name} style={{ display: 'flex', alignItems: 'center', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                            <div style={{ width: '10px', height: '10px', backgroundColor: COLORS[index % COLORS.length], borderRadius: '50%', marginRight: '6px' }}></div>
+                            {entry.name.replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}]\s*/u, '')}
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+        </div>
+    );
+
+    // renderYearlyChart removed as requested
+
+    return (
+        <div>
+            <div className={`period - wrapper`} style={{ marginTop: '2px' }}>
+                {isMobile ? (
+                    <div className="mobile-layout" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {renderMetrics()}
+                        {renderList()}
+                        {renderCharts()}
+                    </div>
+                ) : (
+                    <div className="desktop-layout">
+                        {renderMetrics()}
+                        <div className="dashboard-grid">
+                            <div className="pane-left">
+                                {renderList()}
+                            </div>
+                            <div className="pane-right">
+                                {renderCharts()}
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+export default AllTimeDashboardView;

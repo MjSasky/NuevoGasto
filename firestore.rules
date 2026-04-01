@@ -1,0 +1,279 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Core function to check if the current requester owns the user scope
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // LEVEL 1: Bot Configuration (Admin Only)
+    match /Configuracion/{document} {
+      allow read, write: if request.auth != null && request.auth.uid == "s5b8qU1jHtcgZpD96ZfCRt75lC83";
+    }
+
+    // LEVEL 1: WhatsApp Links (Root Collection)
+    match /whatsapp_links/{phoneNumber} {
+      // 1. Leer y eliminar: Solo permitimos si el documento ya es propiedad del usuario
+      allow read, delete: if isOwner(resource.data.uid);
+      
+      // 2. Crear (Nuevo número): Permitido si inyecta su propio UID (y asume que el doc no existía)
+      allow create: if false;
+                    
+      // 3. Actualizar (Sobreescribir): ESTRICTO. Solo si el documento YA LE PERTENECÍA antes de tocarlo.
+      allow update: if false;
+    }
+
+    // LEVEL 1: Root User Document
+    match /users/{userId} { 
+      // Allows user to read own profile and delete it (gdpr account wipe)
+      allow read, delete: if isOwner(userId);
+      
+      // Require 'language' on profile creation, no open `{}` allowed.
+      allow create, update: if isOwner(userId) 
+                   && request.resource.data.keys().hasAll(['language'])
+                   && request.resource.data.keys().hasOnly(['language', 'dateFormat', 'personalWalletName', 'personalWalletColor'])
+                   && request.resource.data.language is string 
+                   && request.resource.data.language.size() > 0 
+                   && request.resource.data.language.size() <= 10
+                   && (!('dateFormat' in request.resource.data.keys()) || request.resource.data.dateFormat in ['normal', 'american'])
+                   && (!('personalWalletName' in request.resource.data.keys()) || request.resource.data.personalWalletName is string)
+                   && (!('personalWalletColor' in request.resource.data.keys()) || request.resource.data.personalWalletColor is string);
+
+      // LEVEL 2: Nested Subcollections
+      
+      match /wallets/{walletId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasAll(['name', 'createdAt', 'order'])
+          && request.resource.data.keys().hasOnly(['name', 'createdAt', 'order', 'color'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() < 50
+          && request.resource.data.order is number
+          && request.resource.data.createdAt is timestamp
+          && (!('color' in request.resource.data.keys()) || request.resource.data.color is string);
+      }
+
+      match /walletExpenses/{expenseId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasAll(['walletId', 'walletName', 'montoTotal', 'moneda', 'categoria', 'tipoPago', 'nota', 'date', 'time', 'createdAt', 'gastoCompartido', 'cuotas'])
+          && request.resource.data.keys().hasOnly(['walletId', 'walletName', 'montoTotal', 'moneda', 'categoria', 'tipoPago', 'nota', 'date', 'time', 'createdAt', 'gastoCompartido', 'cuotas', 'location', 'isSubscription', 'subscriptionFrequency'])
+          && request.resource.data.montoTotal is number
+          && request.resource.data.montoTotal >= 0
+          && request.resource.data.walletId is string
+          && request.resource.data.date is string
+          && request.resource.data.createdAt is timestamp
+          && (!('isSubscription' in request.resource.data.keys()) || request.resource.data.isSubscription == null || request.resource.data.isSubscription is bool)
+          && (!('subscriptionFrequency' in request.resource.data.keys()) || request.resource.data.subscriptionFrequency == null || request.resource.data.subscriptionFrequency in ['monthly', 'annual']);
+      }
+      
+      match /expenses/{expenseId} {
+        allow read, delete: if isOwner(userId);
+        
+        allow create: if isOwner(userId)
+            && request.resource.data.keys().hasAll(['montoTotal', 'categoria', 'moneda', 'tipoPago', 'date', 'time', 'createdAt', 'nota', 'gastoCompartido', 'cuotas'])
+            && request.resource.data.keys().hasOnly(['montoTotal', 'categoria', 'moneda', 'tipoPago', 'date', 'time', 'createdAt', 'nota', 'gastoCompartido', 'cuotas', 'montoTotalTicket', 'gastoCompartidoDetalle', 'location', 'isSubscription', 'subscriptionFrequency', 'subscriptionExpiry', 'deletedProjections', 'isLoan', 'loanId', 'isLoanPayment', 'deudor', 'fechaDevolucion'])
+            && request.resource.data.montoTotal is number && request.resource.data.montoTotal >= 0
+            && request.resource.data.categoria is string && request.resource.data.categoria.size() > 0 && request.resource.data.categoria.size() < 100
+            && request.resource.data.moneda is string && request.resource.data.moneda.size() >= 3 && request.resource.data.moneda.size() <= 10
+            && request.resource.data.tipoPago is string && request.resource.data.tipoPago.size() > 0 && request.resource.data.tipoPago.size() < 100
+            && request.resource.data.date is string && request.resource.data.date.size() < 20
+            && request.resource.data.time is string && request.resource.data.time.size() < 20
+            && request.resource.data.nota is string && request.resource.data.nota.size() <= 1000
+            && request.resource.data.gastoCompartido in ['Yes', 'No']
+            && request.resource.data.cuotas is number && request.resource.data.cuotas >= 1 && request.resource.data.cuotas <= 100
+            && request.resource.data.createdAt is timestamp
+            // Basic Map shape validations
+            && (!('montoTotalTicket' in request.resource.data.keys()) 
+                || request.resource.data.montoTotalTicket == null 
+                || request.resource.data.montoTotalTicket is number)
+            && (!('gastoCompartidoDetalle' in request.resource.data.keys()) 
+                || request.resource.data.gastoCompartidoDetalle == null 
+                || (request.resource.data.gastoCompartidoDetalle is map && request.resource.data.gastoCompartidoDetalle.keys().hasAll(['miGasto', 'montoADevolver'])))
+            && (!('location' in request.resource.data.keys()) 
+                || request.resource.data.location == null 
+                || (request.resource.data.location is map && request.resource.data.location.keys().hasAll(['latitude', 'longitude'])))
+            && (!('isSubscription' in request.resource.data.keys()) 
+                || request.resource.data.isSubscription == null 
+                || request.resource.data.isSubscription is bool)
+            && (!('subscriptionExpiry' in request.resource.data.keys()) 
+                || request.resource.data.subscriptionExpiry == null 
+                || request.resource.data.subscriptionExpiry is string)
+            && (!('deletedProjections' in request.resource.data.keys()) 
+                || request.resource.data.deletedProjections == null 
+                || request.resource.data.deletedProjections is list)
+            && (!('subscriptionFrequency' in request.resource.data.keys()) 
+                || request.resource.data.subscriptionFrequency == null 
+                || request.resource.data.subscriptionFrequency in ['monthly', 'annual'])
+            && (!('isLoan' in request.resource.data.keys()) || request.resource.data.isLoan == null || request.resource.data.isLoan is bool)
+            && (!('isLoanPayment' in request.resource.data.keys()) || request.resource.data.isLoanPayment == null || request.resource.data.isLoanPayment is bool)
+            && (!('loanId' in request.resource.data.keys()) || request.resource.data.loanId == null || request.resource.data.loanId is string)
+            && (!('deudor' in request.resource.data.keys()) || request.resource.data.deudor == null || (request.resource.data.deudor is string && request.resource.data.deudor.size() < 100))
+            && (!('fechaDevolucion' in request.resource.data.keys()) || request.resource.data.fechaDevolucion == null || request.resource.data.fechaDevolucion is string);
+
+        allow update: if isOwner(userId)
+            && request.resource.data.keys().hasAll(['montoTotal', 'categoria', 'moneda', 'tipoPago', 'date', 'time', 'createdAt', 'nota', 'gastoCompartido', 'cuotas'])
+            && request.resource.data.keys().hasOnly(['montoTotal', 'categoria', 'moneda', 'tipoPago', 'date', 'time', 'createdAt', 'nota', 'gastoCompartido', 'cuotas', 'montoTotalTicket', 'gastoCompartidoDetalle', 'location', 'isSubscription', 'subscriptionFrequency', 'subscriptionExpiry', 'deletedProjections', 'isLoan', 'loanId', 'isLoanPayment', 'deudor', 'fechaDevolucion'])
+            && request.resource.data.montoTotal is number && request.resource.data.montoTotal >= 0
+            && request.resource.data.categoria is string && request.resource.data.categoria.size() > 0 && request.resource.data.categoria.size() < 100
+            && request.resource.data.moneda is string && request.resource.data.moneda.size() >= 3 && request.resource.data.moneda.size() <= 10
+            && request.resource.data.tipoPago is string && request.resource.data.tipoPago.size() > 0 && request.resource.data.tipoPago.size() < 100
+            && request.resource.data.date is string && request.resource.data.date.size() < 20
+            && request.resource.data.time is string && request.resource.data.time.size() < 20
+            && request.resource.data.nota is string && request.resource.data.nota.size() <= 1000
+            && request.resource.data.gastoCompartido in ['Yes', 'No']
+            && request.resource.data.cuotas is number && request.resource.data.cuotas >= 1 && request.resource.data.cuotas <= 100
+            && request.resource.data.createdAt == resource.data.createdAt // Enforce immutability
+            && (!('montoTotalTicket' in request.resource.data.keys()) 
+                || request.resource.data.montoTotalTicket == null 
+                || request.resource.data.montoTotalTicket is number)
+            && (!('gastoCompartidoDetalle' in request.resource.data.keys()) 
+                || request.resource.data.gastoCompartidoDetalle == null 
+                || (request.resource.data.gastoCompartidoDetalle is map && request.resource.data.gastoCompartidoDetalle.keys().hasAll(['miGasto', 'montoADevolver'])))
+            && (!('location' in request.resource.data.keys()) 
+                || request.resource.data.location == null 
+                || (request.resource.data.location is map && request.resource.data.location.keys().hasAll(['latitude', 'longitude'])))
+            && (!('isSubscription' in request.resource.data.keys()) 
+                || request.resource.data.isSubscription == null 
+                || request.resource.data.isSubscription is bool)
+            && (!('subscriptionExpiry' in request.resource.data.keys()) 
+                || request.resource.data.subscriptionExpiry == null 
+                || request.resource.data.subscriptionExpiry is string)
+            && (!('deletedProjections' in request.resource.data.keys()) 
+                || request.resource.data.deletedProjections == null 
+                || request.resource.data.deletedProjections is list)
+            && (!('subscriptionFrequency' in request.resource.data.keys()) 
+                || request.resource.data.subscriptionFrequency == null 
+                || request.resource.data.subscriptionFrequency in ['monthly', 'annual'])
+            && (!('isLoan' in request.resource.data.keys()) || request.resource.data.isLoan == null || request.resource.data.isLoan is bool)
+            && (!('isLoanPayment' in request.resource.data.keys()) || request.resource.data.isLoanPayment == null || request.resource.data.isLoanPayment is bool)
+            && (!('loanId' in request.resource.data.keys()) || request.resource.data.loanId == null || request.resource.data.loanId is string)
+            && (!('deudor' in request.resource.data.keys()) || request.resource.data.deudor == null || (request.resource.data.deudor is string && request.resource.data.deudor.size() < 100))
+            && (!('fechaDevolucion' in request.resource.data.keys()) || request.resource.data.fechaDevolucion == null || request.resource.data.fechaDevolucion is string);
+      }
+      
+      match /loans/{loanId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasAll(['montoTotal', 'montoRestante', 'moneda', 'deudor', 'fechaDevolucion', 'date', 'time', 'createdAt', 'nota', 'expenseId', 'repaid', 'pagos'])
+          && request.resource.data.keys().hasOnly(['montoTotal', 'montoRestante', 'moneda', 'deudor', 'fechaDevolucion', 'date', 'time', 'createdAt', 'nota', 'expenseId', 'repaid', 'pagos'])
+          && request.resource.data.montoTotal is number && request.resource.data.montoTotal > 0
+          && request.resource.data.montoRestante is number && request.resource.data.montoRestante >= 0
+          && request.resource.data.deudor is string && request.resource.data.deudor.size() > 0 && request.resource.data.deudor.size() < 100
+          && request.resource.data.moneda is string
+          && request.resource.data.date is string
+          && request.resource.data.repaid is bool
+          && request.resource.data.pagos is list
+          && request.resource.data.createdAt is timestamp;
+      }
+      
+      match /trips/{tripId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasAll(['nombre', 'emoji', 'desde', 'hasta', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['nombre', 'emoji', 'desde', 'hasta', 'createdAt'])
+          && request.resource.data.nombre is string 
+          && request.resource.data.nombre.size() > 0 
+          && request.resource.data.nombre.size() < 100
+          && request.resource.data.emoji is string
+          && request.resource.data.desde is string
+          && request.resource.data.hasta is string
+          && request.resource.data.createdAt is timestamp;
+      }
+      
+      match /categories/{categoryId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+            && request.resource.data.keys().hasAll(['name', 'icon', 'usageCount', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['name', 'icon', 'usageCount', 'createdAt'])
+            && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() < 100
+            && request.resource.data.icon is string && request.resource.data.icon.size() > 0 && request.resource.data.icon.size() <= 20
+            && request.resource.data.usageCount == 0 // Must start at 0
+            && request.resource.data.createdAt is timestamp;
+            
+        allow update: if isOwner(userId)
+            && request.resource.data.keys().hasAll(['name', 'icon', 'usageCount', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['name', 'icon', 'usageCount', 'createdAt'])
+            && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() < 100
+            && request.resource.data.icon is string && request.resource.data.icon.size() > 0 && request.resource.data.icon.size() <= 20
+            // Usage count can only stay the same, decrease by 1, or increase by 1
+            && (request.resource.data.usageCount == resource.data.usageCount 
+                || request.resource.data.usageCount == resource.data.usageCount + 1 
+                || request.resource.data.usageCount == resource.data.usageCount - 1)
+            && request.resource.data.usageCount >= 0
+            && request.resource.data.createdAt == resource.data.createdAt; // Enforce immutability
+      }
+      
+      match /currencies/{currencyId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+            && request.resource.data.keys().hasAll(['code', 'name', 'country', 'usageCount', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['code', 'name', 'country', 'flag', 'countryCode', 'usageCount', 'createdAt'])
+            && request.resource.data.code is string && request.resource.data.code.size() > 0 && request.resource.data.code.size() <= 10
+            && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() < 100
+            && request.resource.data.country is string && request.resource.data.country.size() > 0 && request.resource.data.country.size() < 100
+            && request.resource.data.usageCount == 0 // Must start at 0
+            && request.resource.data.createdAt is timestamp
+            && (!('flag' in request.resource.data.keys()) || request.resource.data.flag == null || request.resource.data.flag is string)
+            && (!('countryCode' in request.resource.data.keys()) || request.resource.data.countryCode == null || request.resource.data.countryCode is string);
+            
+        allow update: if isOwner(userId)
+            && request.resource.data.keys().hasAll(['code', 'name', 'country', 'usageCount', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['code', 'name', 'country', 'flag', 'countryCode', 'usageCount', 'createdAt'])
+            && request.resource.data.code is string && request.resource.data.code.size() > 0 && request.resource.data.code.size() <= 10
+            && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() < 100
+            && request.resource.data.country is string && request.resource.data.country.size() > 0 && request.resource.data.country.size() < 100
+            // Usage count can only stay the same, decrease by 1, or increase by 1
+            && (request.resource.data.usageCount == resource.data.usageCount 
+                || request.resource.data.usageCount == resource.data.usageCount + 1 
+                || request.resource.data.usageCount == resource.data.usageCount - 1)
+            && request.resource.data.usageCount >= 0
+            && request.resource.data.createdAt == resource.data.createdAt // Enforce immutability
+            && (!('flag' in request.resource.data.keys()) || request.resource.data.flag == null || request.resource.data.flag is string)
+            && (!('countryCode' in request.resource.data.keys()) || request.resource.data.countryCode == null || request.resource.data.countryCode is string);
+      }
+      
+      match /paymentTypes/{paymentId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+            && request.resource.data.keys().hasAll(['name', 'usageCount', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['name', 'usageCount', 'createdAt'])
+            && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() < 100
+            && request.resource.data.usageCount == 0 // Must start at 0
+            && request.resource.data.createdAt is timestamp;
+            
+        allow update: if isOwner(userId)
+            && request.resource.data.keys().hasAll(['name', 'usageCount', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['name', 'usageCount', 'createdAt'])
+            && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() < 100
+            // Usage count can only stay the same, decrease by 1, or increase by 1
+            && (request.resource.data.usageCount == resource.data.usageCount 
+                || request.resource.data.usageCount == resource.data.usageCount + 1 
+                || request.resource.data.usageCount == resource.data.usageCount - 1)
+            && request.resource.data.usageCount >= 0
+            && request.resource.data.createdAt == resource.data.createdAt; // Enforce immutability
+      }
+      
+      match /settings/preferences {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+            && request.resource.data.keys().hasAll(['monthStartDay'])
+            && request.resource.data.keys().hasOnly(['monthStartDay'])
+            && request.resource.data.monthStartDay is number
+            && request.resource.data.monthStartDay >= 1
+            && request.resource.data.monthStartDay <= 28;
+      }
+
+      match /settings/categoryDictionary {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /settings/metrics {
+        allow read: if isOwner(userId);
+        allow write: if false; // Denied until metrics feature ships
+      }
+    }
+  }
+}

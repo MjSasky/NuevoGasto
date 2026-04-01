@@ -1,0 +1,522 @@
+/* UserProfileModal CSS Repurposed for Yahoo Finance-inspired List Layout */
+
+.profile-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    margin-top: 0.5rem;
+    overflow-y: auto;
+    max-height: 80vh;
+
+    /* Custom scrollbar for webkit */
+    &::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+    }
+}
+
+/* --- Integrated Header --- */
+.profile-header-integrated {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 1.5rem 1.5rem 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.profile-small-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.profile-small-fallback {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7b1fa2, #4a148c);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: white;
+    border: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.profile-info-compact {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.profile-name-compact {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin: 0;
+    color: white;
+}
+
+.profile-email-compact {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0;
+}
+
+/* --- Settings List --- */
+.settings-list {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+
+.settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    min-height: 48px;
+    box-sizing: border-box;
+    cursor: default;
+    transition: background 0.2s ease;
+    text-decoration: none;
+    color: inherit;
+}
+
+.settings-label {
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.9);
+    font-weight: 400;
+}
+
+.action-row {
+    cursor: pointer;
+}
+
+.action-row:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.action-icon {
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 1rem;
+}
+
+.danger-text-row .settings-label {
+    color: #ff5252;
+}
+
+.text-center {
+    justify-content: center;
+}
+
+.text-center-full {
+    width: 100%;
+    text-align: center;
+    font-weight: 500;
+}
+
+/* --- Language Segmented Control --- */
+.settings-segmented-control {
+    display: flex;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 6px;
+    padding: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.seg-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.seg-btn:hover {
+    color: white;
+}
+
+.seg-btn.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* --- Location & Tooltips --- */
+.settings-label-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.info-tooltip-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.custom-i-btn {
+    font-family: inherit;
+    font-size: 1rem;
+    color: rgba(255, 255, 255, 0.3);
+    cursor: help;
+}
+
+.info-tooltip-text {
+    visibility: hidden;
+    background-color: rgba(20, 24, 34, 0.98);
+    color: #fff;
+    text-align: left;
+    border-radius: 8px;
+    padding: 12px;
+    position: absolute;
+    z-index: 100;
+    bottom: 150%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 260px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.info-tooltip-container:hover .info-tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Switch */
+.switch.compact-switch {
+    gap: 0;
+    margin: 0;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.slider {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    background-color: rgba(255, 255, 255, 0.1);
+    transition: .4s;
+    border-radius: 34px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+
+input:checked+.slider {
+    background-color: #00e676;
+}
+
+input:checked+.slider:before {
+    transform: translateX(20px);
+}
+
+/* --- Accordion Settings --- */
+.accordion-content {
+    background: rgba(0, 0, 0, 0.15);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    padding: 0 1.5rem;
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.4s cubic-bezier(0, 1, 0, 1), padding 0.4s ease;
+    box-sizing: border-box;
+}
+
+.accordion-content.expanded {
+    max-height: 400px;
+    padding: 1rem 1.5rem;
+    transition: max-height 0.4s ease-in-out, padding 0.4s ease;
+}
+
+.accordion-label {
+    flex: 1;
+}
+
+.accordion-subtext {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.4);
+    margin-top: 4px;
+    display: block;
+}
+
+.accordion-icon {
+    color: rgba(255, 255, 255, 0.3);
+    transition: transform 0.3s;
+}
+
+.accordion-toggle.expanded .accordion-icon {
+    transform: rotate(180deg);
+}
+
+.export-btn-group {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.export-btn {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+}
+
+.export-btn-csv:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.export-btn-excel {
+    color: #107c41;
+    border-color: #107c41;
+}
+
+.export-btn-excel:hover:not(:disabled) {
+    background: rgba(16, 124, 65, 0.1);
+}
+
+.export-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.export-date-group {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.export-date-field {
+    flex: 1;
+    min-width: 120px;
+}
+
+.export-date-field label {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.7);
+    display: block;
+    margin-bottom: 4px;
+}
+
+.export-date-field input {
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.3);
+    color: white;
+    box-sizing: border-box;
+}
+
+.wheel-picker-wrapper {
+    max-width: 200px;
+    margin: 0 auto;
+}
+
+.btn-primary-compact {
+    background: #6200ea;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 12px;
+    transition: background 0.2s;
+}
+
+.btn-primary-compact:hover {
+    background: #7c3aed;
+}
+
+/* --- Danger Zone Compact --- */
+.danger-zone-compact {
+    padding: 1rem 1.5rem;
+    margin-top: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.danger-text-btn {
+    background: transparent;
+    border: none;
+    color: rgba(244, 67, 54, 0.7);
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.danger-text-btn:hover {
+    color: #f44336;
+    text-decoration: underline;
+}
+
+.wipe-confirmation-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(244, 67, 54, 0.2);
+    border-radius: 8px;
+    padding: 1rem;
+    box-sizing: border-box;
+}
+
+.warning-text-compact {
+    color: #ffab40;
+    font-size: 0.8rem;
+    margin: 0;
+    line-height: 1.4;
+}
+
+.confirm-input-group {
+    display: flex;
+    gap: 8px;
+}
+
+.confirm-input-compact {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: white;
+    padding: 0.5rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    text-align: center;
+    letter-spacing: 1px;
+}
+
+.confirm-input-compact:focus {
+    outline: none;
+    border-color: #f44336;
+}
+
+.danger-btn-compact {
+    background: rgba(244, 67, 54, 0.15);
+    color: #ff5252;
+    border: 1px solid rgba(244, 67, 54, 0.3);
+    border-radius: 6px;
+    padding: 0 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.danger-btn-compact:hover {
+    background: rgba(244, 67, 54, 0.25);
+    border-color: rgba(244, 67, 54, 0.5);
+}
+
+.cancel-text-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.8rem;
+    cursor: pointer;
+    margin-top: 4px;
+}
+
+.cancel-text-btn:hover {
+    color: white;
+    text-decoration: underline;
+}
+
+.error-text-small {
+    color: #ff5252;
+    font-size: 0.75rem;
+    margin: 0;
+    text-align: center;
+}
+
+.wipe-loading-compact,
+.wipe-success-compact {
+    color: white;
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 1rem;
+    width: 100%;
+}
+
+.wipe-success-compact {
+    color: #81c784;
+}
+
+.app-version {
+    text-align: center;
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.2);
+    margin: 1rem 0;
+    letter-spacing: 1px;
+    font-family: monospace;
+    user-select: none;
+}
+
+@media (max-width: 380px) {
+    .settings-row {
+        padding: 0.8rem 1rem;
+    }
+
+    .settings-label {
+        font-size: 0.85rem;
+    }
+
+    .profile-name-compact {
+        font-size: 1.1rem;
+    }
+
+    .profile-email-compact {
+        font-size: 0.8rem;
+    }
+}

@@ -1,0 +1,477 @@
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: rgba(20, 24, 34, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    border-radius: 16px;
+    width: 90%;
+    max-width: 450px;
+    height: 650px;
+    max-height: 85vh;
+    /* Fixed height so it never resizes */
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    /* Ensure top alignment */
+    position: relative;
+    padding: 24px;
+    animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-content h2 {
+    margin-top: 0;
+    margin-bottom: 20px;
+    color: #fff;
+    font-size: 1.5rem;
+}
+
+
+
+.tabs-header {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 8px;
+    position: relative;
+}
+
+
+
+.tab-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s;
+    font-size: 0.95rem;
+    position: relative;
+    z-index: 2;
+    white-space: nowrap;
+}
+
+.tab-btn.active {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.tab-btn:hover:not(.active) {
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.8);
+}
+
+/* --- Sliding Tabs Container --- */
+.tabs-content-viewport {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+}
+
+.tabs-slide-container {
+    display: flex;
+    width: 400%;
+    height: 100%;
+    transition: transform 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.tabs-slide-container.tab-categories {
+    transform: translateX(0);
+}
+
+.tabs-slide-container.tab-currencies {
+    transform: translateX(-25%);
+}
+
+.tabs-slide-container.tab-payments {
+    transform: translateX(-50%);
+}
+
+.tabs-slide-container.tab-wallets {
+    transform: translateX(-75%);
+}
+
+.tab-pane {
+    width: 25%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 0 4px;
+    /* Fix bleeding edges by adding padding directly to the pane */
+}
+
+/* Internal padding for pane content if needed */
+/* ------------------------------ */
+
+.add-form {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    height: 48px;
+    padding: 0 4px;
+    position: relative;
+    z-index: 20;
+}
+
+.search-form-sim {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    height: 48px;
+    padding: 0 4px;
+    /* Match inner pane padding */
+}
+
+.icon-picker-container {
+    position: relative;
+}
+
+.icon-input-btn {
+    width: 60px;
+    height: 100%;
+    font-size: 1.5rem;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.2);
+    color: white;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.icon-input-btn:hover {
+    background: rgba(0, 0, 0, 0.4);
+}
+
+.picker-flyout {
+    position: absolute;
+    top: 110%;
+    left: 0;
+    z-index: 2000;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+}
+
+.name-input,
+.search-input {
+    flex: 1;
+    width: 100%;
+    height: 48px;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.2);
+    color: white;
+    font-size: 1rem;
+    box-sizing: border-box;
+}
+
+.search-input {
+    margin-bottom: 24px;
+}
+
+.name-input:focus,
+.search-input:focus {
+    outline: none;
+    border-color: #00e676;
+}
+
+.add-btn {
+    background: transparent;
+    color: #00e676;
+    /* Match the add color in the currency tab */
+    border: none;
+    font-size: 1.2rem;
+    /* Keep scale consistent with other action buttons */
+    cursor: pointer;
+    opacity: 0.8;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    /* Small safe padding so the click target isn't too small */
+}
+
+.add-btn:hover:not(:disabled) {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.add-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.2;
+}
+
+.list-container {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    /* Prevent horizontal scrollbars inside lists */
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 4px;
+    /* Padding for the scrollbar to not sit flush against content */
+    min-height: 350px;
+    /* Keep exact same height across all tabs for the list area */
+}
+
+.list-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.list-container::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+}
+
+.section-title {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.85rem;
+    margin-top: 12px;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    transition: background 0.2s;
+    position: relative;
+}
+
+.list-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.item-icon {
+    font-size: 1.5rem;
+}
+
+.item-name {
+    flex: 1;
+    color: #e0e0e0;
+    font-weight: 500;
+}
+
+.item-subtext {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.4);
+    margin-left: 8px;
+}
+
+.action-btn {
+    background: transparent;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: all 0.2s;
+}
+
+.action-btn:hover:not(:disabled) {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.action-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.2;
+}
+
+.loading-text {
+    color: rgba(255, 255, 255, 0.6);
+    text-align: center;
+    padding: 24px;
+}
+
+/* --- Inline Edit Styles --- */
+
+.edit-mode-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    margin: 8px 0;
+}
+
+.edit-inputs {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.edit-input {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.4) !important;
+    border: 1px solid var(--primary-violet) !important;
+    border-radius: 6px;
+    color: white;
+    padding: 8px 12px;
+    font-size: 0.95rem;
+    outline: none;
+}
+
+.edit-input:focus {
+    box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.4);
+}
+
+.edit-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.edit-warning {
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 8px;
+    padding: 12px;
+    backdrop-filter: blur(10px);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    animation: fadeIn 0.3s ease;
+}
+
+.edit-warning-icon {
+    font-size: 1.2rem;
+}
+
+.edit-warning-text {
+    flex: 1;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.9);
+    line-height: 1.4;
+    margin: 0;
+}
+
+.btn-confirm-edit {
+    background: var(--primary-violet);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+}
+
+.btn-confirm-edit:hover:not(:disabled) {
+    background: #7c3aed;
+    transform: translateY(-1px);
+}
+
+.btn-confirm-edit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-cancel-edit {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.6);
+    border: none;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.btn-cancel-edit:hover {
+    color: white;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (min-width: 768px) {
+    .modal-overlay.settings-overlay .modal-content {
+        max-width: 540px;
+    }
+}
+
+.settings-alert-toast {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 1rem 2rem;
+    border-radius: 30px;
+    font-weight: 600;
+    color: #fff;
+    z-index: 2000;
+    animation: popInAlert 0.3s ease-out forwards;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(10px);
+    width: max-content;
+    max-width: 90%;
+    text-align: center;
+}
+
+.settings-alert-success {
+    background: rgba(76, 175, 80, 0.9);
+    border: 1px solid rgba(76, 175, 80, 0.5);
+}
+
+.settings-alert-error {
+    background: rgba(244, 67, 54, 0.9);
+    border: 1px solid rgba(244, 67, 54, 0.5);
+}
+
+@keyframes popInAlert {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -10px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
