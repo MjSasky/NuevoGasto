@@ -4,12 +4,20 @@ NuevoGasto is a Firebase-backed personal finance tracker focused on fast expense
 
 ## What the app does
 
-- Track personal expenses with categories, payment methods, currencies, installments, subscriptions, and loans.
-- Work offline and sync pending expenses once the user reconnects.
-- Organize extra contexts such as wallets and trips.
-- Export expense history to CSV or Excel.
-- Sign in with Firebase Auth flows such as Google and email-link login.
-- Optionally enable WhatsApp-based auth and linking flows through your own backend.
+- Capture expenses quickly with amount-first input, notes, categories, payment methods, and currencies.
+- Support shared expenses by separating the full ticket amount from the user's own share and reimbursement amount.
+- Track installments, recurring subscriptions, and personal loans.
+- Attach optional location data to expenses when the user enables it.
+- Work offline, queue pending expenses locally, and sync them automatically when connectivity returns.
+- Organize spending across personal mode and additional wallets.
+- Create trips with date ranges and review trip-specific spending analytics.
+- Browse activity history and edit or remove saved records.
+- Explore monthly, annual, and all-time dashboards with charts and grouped metrics.
+- Export expense history to CSV or Excel for a custom date range.
+- Let users manage language, date format, dashboard month-start day, and other personal preferences.
+- Support Firebase Auth flows such as Google sign-in and email-link login.
+- Optionally enable WhatsApp-based auth and WhatsApp linking through a verified backend.
+- Ship as an installable PWA with offline caching and update support.
 
 ## Stack
 
